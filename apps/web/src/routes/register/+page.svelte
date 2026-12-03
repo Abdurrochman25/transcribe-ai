@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '../../lib/stores/auth.svelte';
 	import { ApiError } from '../../lib/api/types';
+	import GoogleButton from '../../lib/components/GoogleButton.svelte';
 
 	let name = $state('');
 	let email = $state('');
@@ -129,6 +130,18 @@
 		>
 			{submitting ? 'Membuat akun…' : 'Daftar'}
 		</button>
+
+		<div class="flex items-center gap-3" aria-hidden="true">
+			<span class="h-px flex-1 bg-line"></span>
+			<span class="text-xs text-faint">atau</span>
+			<span class="h-px flex-1 bg-line"></span>
+		</div>
+		<!-- Kode undangan ikut ke alur Google (server memvalidasi saat membuat akun baru). -->
+		<GoogleButton
+			label="Daftar dengan Google"
+			invite={inviteCode.trim() || undefined}
+			onError={(m) => (error = m)}
+		/>
 	</form>
 
 	<p class="mt-6 text-center text-sm text-muted">

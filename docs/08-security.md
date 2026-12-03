@@ -11,6 +11,7 @@
 | Ownership | Semua resource `transcripts` selalu difilter `user_id` di query level — bukan hanya pengecekan setelah fetch |
 | Rate limit | auth 10/menit/IP; upload 20/jam/user; umum 60/menit/user (governor) |
 | Enumeration | Pesan login gagal generik; register email-exists → respons 200-netral + email konfirmasi (roadmap), MVP: 409 tapi tidak untuk login |
+| SSO Google | OAuth 2.0 code flow server-side. `state` = JWT HS256 (TTL 10 mnt, anti-CSRF + binding `next`/`invite`); tanpa PKCE (confidential client, secret hanya di server — dipertimbangkan ulang saat client publik). Profil via userinfo over TLS; **`email_verified` wajib true**. Akun baru SSO-only (`password_hash` NULL) — login password atas akun tsb selalu gagal generik. Beta tertutup: akun BARU via SSO tetap di-gate kode undangan (login akun lama tidak). Token akses tidak pernah lewat URL/fragment — sesi dipulihkan via cookie refresh. |
 
 ## 2. Keamanan Upload File
 

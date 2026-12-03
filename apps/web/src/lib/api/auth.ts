@@ -23,6 +23,14 @@ export async function login(input: { email: string; password: string }) {
 	return body.user;
 }
 
+/** URL authorize Google (SSO) — tombol memindahkan browser ke URL ini, bukan fetch data. */
+export async function googleLoginUrl(next = '/dashboard', invite?: string) {
+	const q = new URLSearchParams({ next });
+	if (invite) q.set('invite', invite);
+	const body = await api<{ url: string }>(`/auth/google/url?${q}`, { auth: false });
+	return body.url;
+}
+
 export async function logout() {
 	try {
 		await api<void>('/auth/logout', { method: 'POST' });

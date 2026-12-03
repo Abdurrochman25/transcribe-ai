@@ -42,6 +42,7 @@ Estimasi untuk 1 developer full-time (bisa dipercepat kalau paralel). Setiap fas
 - [x] Security checklist (dok 08) penuh; cargo audit (job CI `audit`); CSP (hooks prod-only); HSTS (COOKIE_SECURE=true)
 - [x] Beta tertutup: `BETA_INVITE_CODE` (opsional) + field kode undangan di register
 - [x] Landing page publik + privacy policy + ToS (`/privacy`, `/tos`)
+- [x] SSO Google (OAuth 2.0, opsional per deployment): find-or-create + link akun email, beta gate tetap berlaku, test wiremock 6 skenario (`0003_google_sso.sql`)
 - [ ] Deploy staging (Fly + R2) + domain + Cloudflare — **artefak siap** (`fly.toml` x2, `.env.example`, runbook `docs/11`), eksekusi menunggu akun cloud pemilik
 - [ ] UAT kecil (5 pengguna), perbaikan UX dari feedback — menunggu deploy
 - [ ] Beta publik + monitoring & alert aktif (ping eksternal `/ready`) — runbook §4 siap, menunggu deploy

@@ -78,6 +78,21 @@ Refresh token juga di-set sebagai cookie `httpOnly; Secure; SameSite=Lax; Path=/
 ### GET `/auth/me` 🔒
 **200** → `{ "user": { ... } }`
 
+### SSO Google (OAuth 2.0, opsional per deployment)
+
+#### GET `/auth/google/url?next=/dashboard&invite=...` (rate-limited grup auth)
+**200** → `{ "url": "https://accounts.google.com/o/oauth2/v2/auth?..." }`
+Web memindahkan browser ke URL ini. `state` = JWT anti-CSRF (10 menit) berisi `next` (path web tujuan, disanitasi anti open-redirect) + `invite` (kode undangan beta). **409** bila SSO tidak dikonfigurasi di server.
+
+#### GET `/auth/google/callback?code&state` (dipanggil Google, bukan klien)
+Tukar code → userinfo (`sub`, `email`, `email_verified`) → **find-or-create**:
+1. `google_sub` cocok → login;
+2. email cocok → **link** akun (password tetap bisa dipakai);
+3. baru → buat akun SSO-only (`password_hash` NULL) — saat beta tertutup wajib `invite` valid.
+
+**302** → `{GOOGLE_WEB_ORIGIN}{next}?sso=ok` + cookie refresh; kegagalan/batal → `/login?sso=gagal&pesan=…`.
+Setelah redirect, web memulihkan sesi via `POST /auth/refresh` (akses token tidak pernah lewat URL).
+
 ---
 
 ## Transcripts

@@ -15,7 +15,8 @@ erDiagram
     users {
         uuid id PK
         citext email UK
-        text password_hash
+        text password_hash "NULL utk akun SSO-only (0003)"
+        text google_sub "UK saat terisi — sub Google (0003)"
         text name
         text avatar_url
         user_role role
@@ -169,6 +170,7 @@ RETURNING id;
 
 - `0001_init.sql` — users, refresh_tokens, transcripts, segments, transcript_events, enums, index.
 - `0002_retention.sql` — kebijakan & task pendukung (function `purge_soft_deleted()`).
+- `0003_google_sso.sql` — `password_hash` jadi nullable (akun SSO-only) + kolom `google_sub` unik.
 - Seed dev: `cargo sqlx migrate run` + `cargo run -- seed` (2 user demo, 3 transcript contoh).
 - SQLite untuk dev cepat **tidak dipakai** demi konsistensi (enum/citext/SKIP LOCKED) — dev pakai Postgres via docker-compose; trade-off dijelaskan di [ADR-004](adr/004-postgres-sqlx.md).
 

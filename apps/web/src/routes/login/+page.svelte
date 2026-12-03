@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { auth } from '../../lib/stores/auth.svelte';
 	import { ApiError } from '../../lib/api/types';
+	import GoogleButton from '../../lib/components/GoogleButton.svelte';
 
 	let email = $state('');
 	let password = $state('');
@@ -14,6 +16,15 @@
 		auth.init().then(() => {
 			if (auth.user) goto('/dashboard', { replaceState: true });
 		});
+	});
+
+	// Callback SSO Google mengarah ke sini saat gagal: ?sso=gagal&pesan=…
+	$effect(() => {
+		if (page.url.searchParams.get('sso') === 'gagal') {
+			error = page.url.searchParams.get('pesan') ?? 'Login Google gagal, coba lagi.';
+			// Bersihkan query agar pesan tidak muncul lagi saat refresh.
+			goto('/login', { replaceState: true });
+		}
 	});
 
 	async function submit(e: SubmitEvent) {
@@ -96,6 +107,13 @@
 		>
 			{submitting ? 'Memeriksa…' : 'Masuk'}
 		</button>
+
+		<div class="flex items-center gap-3" aria-hidden="true">
+			<span class="h-px flex-1 bg-line"></span>
+			<span class="text-xs text-faint">atau</span>
+			<span class="h-px flex-1 bg-line"></span>
+		</div>
+		<GoogleButton label="Masuk dengan Google" onError={(m) => (error = m)} />
 	</form>
 
 	<p class="mt-6 text-center text-sm text-muted">

@@ -55,6 +55,9 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-hanya-untuk-dev-lokal-32b!}
       CORS_ALLOWED_ORIGINS: http://localhost:5173
+      # SSO Google opsional — isi di shell/host .env; kosong = nonaktif.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RUST_LOG: info,transcribe_api=debug
     depends_on:
       postgres:

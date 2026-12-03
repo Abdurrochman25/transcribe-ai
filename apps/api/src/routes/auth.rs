@@ -28,6 +28,7 @@ pub fn router() -> Router<AppState> {
         .route("/register", post(register))
         .route("/login", post(login))
         .route("/refresh", post(refresh))
+        .route("/google/url", get(google_url))
         .layer(axum::middleware::from_fn(move |req, next| {
             let limiter = limiter.clone();
             async move { rate_limit::guard(limiter, req, next).await }
@@ -37,6 +38,7 @@ pub fn router() -> Router<AppState> {
         .route("/logout", post(logout))
         .route("/me", get(me))
         .route("/ping", get(ping))
+        .route("/google/callback", get(google_callback))
         .merge(limited)
 }
 
@@ -149,6 +151,103 @@ async fn ping() -> Json<serde_json::Value> {
         "version": env!("CARGO_PKG_VERSION"),
     })
     .into()
+}
+
+// ===== SSO Google (docs/03 §Auth Google) =====
+
+#[derive(serde::Deserialize)]
+struct GoogleUrlQuery {
+    next: Option<String>,
+    /// Kode undangan beta — dipakai saat membuat akun baru (beta tertutup).
+    invite: Option<String>,
+}
+
+/// URL authorize Google (dipakai tombol login web). State = JWT anti-CSRF.
+async fn google_url(
+    State(state): State<AppState>,
+    axum::extract::Query(q): axum::extract::Query<GoogleUrlQuery>,
+) -> Result<Response, AppError> {
+    let (url, _state) = services::google::authorize_url(
+        &state.cfg,
+        q.next.as_deref().unwrap_or("/dashboard"),
+        q.invite.as_deref(),
+    )?;
+    Ok(Json(json!({ "url": url })).into_response())
+}
+
+#[derive(serde::Deserialize)]
+struct GoogleCallbackQuery {
+    code: Option<String>,
+    state: Option<String>,
+    /// Google mengirim `error` bila user membatalkan consent.
+    error: Option<String>,
+}
+
+async fn google_callback(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<GoogleCallbackQuery>,
+) -> Response {
+    let web = &state.cfg.google_web_origin;
+
+    let (outcome, next) = match (q.code.as_deref(), q.state.as_deref(), q.error.as_deref()) {
+        (Some(code), Some(st), None) => {
+            match services::google::login_with_code(
+                &state.db,
+                &state.cfg,
+                code,
+                st,
+                user_agent(&headers),
+                client_ip(&headers),
+            )
+            .await
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    tracing::warn!(error = %e, "login Google gagal");
+                    return redirect_login_gagal(web, pesan_login_gagal(&e));
+                }
+            }
+        }
+        (None, _, Some(err)) => {
+            tracing::info!(error = %err, "user membatalkan login Google");
+            return redirect_login_gagal(web, "login Google dibatalkan");
+        }
+        _ => return redirect_login_gagal(web, "respons Google tidak valid"),
+    };
+
+    // Cookie refresh ter-set saat redirect; web memulihkan sesi via /auth/refresh.
+    let joiner = if next.contains('?') { '&' } else { '?' };
+    let target = format!("{web}{next}{joiner}sso=ok");
+    let mut res = redirect(&target);
+    set_refresh_cookie(&mut res, &outcome.tokens.refresh_token, &state.cfg);
+    tracing::info!(user_id = %outcome.user.id, next = %next, "login Google sukses");
+    res
+}
+
+fn redirect(location: &str) -> Response {
+    let mut res = StatusCode::FOUND.into_response();
+    if let Ok(v) = HeaderValue::from_str(location) {
+        res.headers_mut().insert(header::LOCATION, v);
+    }
+    res
+}
+
+fn redirect_login_gagal(web: &str, pesan: &str) -> Response {
+    redirect(&format!(
+        "{web}/login?sso=gagal&pesan={}",
+        pesan.replace(' ', "+")
+    ))
+}
+
+/// Pesan user-facing kegagalan login Google (ASCII murni — aman di header Location).
+fn pesan_login_gagal(e: &AppError) -> &'static str {
+    match e {
+        AppError::Validation(details) if details.iter().any(|d| d.field == "invite_code") => {
+            "kode undangan tidak valid, isi dulu di halaman daftar"
+        }
+        _ => "login Google gagal, coba lagi",
+    }
 }
 
 // ===== Cookie & helper =====

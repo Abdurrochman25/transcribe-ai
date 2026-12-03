@@ -41,7 +41,7 @@ object_store = { version = "0.14.2", features = ["aws", "http"] }
 futures = "0.3.34"
 tokio-util = { version = "0.7.20", features = ["io"] }
 tempfile = "3.27.0"
-reqwest = { version = "0.13.5", features = ["multipart", "json"] }
+reqwest = { version = "0.13.5", features = ["multipart", "json", "form"] }
 tokio-stream = "0.1.19"
 bytes = "1.12.1"
 

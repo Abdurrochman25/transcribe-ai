@@ -27,6 +27,19 @@ pub struct Config {
     pub cookie_secure: bool,
     /// Kode undangan beta; None = pendaftaran terbuka (docs/10 fase 5).
     pub beta_invite_code: Option<String>,
+    // ===== SSO Google (docs/03 §Auth Google) =====
+    /// Client ID OAuth Google; None = SSO dinonaktifkan.
+    pub google_client_id: Option<String>,
+    pub google_client_secret: Option<String>,
+    /// Callback terdaftar di Google, mis. `https://api.dom.ain/api/v1/auth/google/callback`.
+    pub google_redirect_uri: String,
+    /// URL web untuk redirect setelah login (default: origin CORS pertama).
+    pub google_web_origin: String,
+    /// Base URL endpoint Google — dioverride ke wiremock di test integrasi.
+    pub google_auth_base: String,
+    pub google_token_base: String,
+    /// URL penuh userinfo (di-mock di test).
+    pub google_userinfo_url: String,
     // ===== upload & storage (fase 2) =====
     /// "s3" (S3/MinIO/R2) atau "local" (filesystem — dev tanpa MinIO).
     pub storage_driver: String,
@@ -87,6 +100,19 @@ impl Config {
             refresh_token_ttl_secs: env_parse("REFRESH_TOKEN_TTL_SECS", 2_592_000)?,
             cookie_secure: env_parse("COOKIE_SECURE", false)?,
             beta_invite_code: env_opt("BETA_INVITE_CODE").filter(|s| !s.is_empty()),
+            google_client_id: env_opt("GOOGLE_CLIENT_ID").filter(|s| !s.is_empty()),
+            google_client_secret: env_opt("GOOGLE_CLIENT_SECRET").filter(|s| !s.is_empty()),
+            google_redirect_uri: env_string_or(
+                "GOOGLE_REDIRECT_URI",
+                "http://localhost:8080/api/v1/auth/google/callback",
+            ),
+            google_web_origin: env_string_or("GOOGLE_WEB_ORIGIN", "http://localhost:5173"),
+            google_auth_base: env_string_or("GOOGLE_AUTH_BASE", "https://accounts.google.com"),
+            google_token_base: env_string_or("GOOGLE_TOKEN_BASE", "https://oauth2.googleapis.com"),
+            google_userinfo_url: env_string_or(
+                "GOOGLE_USERINFO_URL",
+                "https://openidconnect.googleapis.com/v1/userinfo",
+            ),
             // ===== upload & storage =====
             storage_driver: resolve_storage_driver(),
             s3_endpoint: env_opt("S3_ENDPOINT"),
@@ -124,6 +150,13 @@ impl Config {
             refresh_token_ttl_secs: 2_592_000,
             cookie_secure: false,
             beta_invite_code: None,
+            google_client_id: None,
+            google_client_secret: None,
+            google_redirect_uri: "http://localhost:8080/api/v1/auth/google/callback".into(),
+            google_web_origin: "http://localhost:5173".into(),
+            google_auth_base: "https://accounts.google.com".into(),
+            google_token_base: "https://oauth2.googleapis.com".into(),
+            google_userinfo_url: "https://openidconnect.googleapis.com/v1/userinfo".into(),
             storage_driver: "local".into(),
             s3_endpoint: None,
             s3_bucket: None,

@@ -27,6 +27,12 @@ fly secrets set `
   S3_BUCKET="transcribe-audio" `
   S3_ACCESS_KEY="…" S3_SECRET_KEY="…" `
   BETA_INVITE_CODE="BETA-2026"          # hapus bila beta terbuka
+# SSO Google (opsional): buat OAuth client "Web application" di console.cloud.google.com,
+# redirect URI = https://api.<domain>/api/v1/auth/google/callback, lalu:
+#   GOOGLE_CLIENT_ID="…apps.googleusercontent.com" `
+#   GOOGLE_CLIENT_SECRET="…" `
+#   GOOGLE_REDIRECT_URI="https://api.<domain>/api/v1/auth/google/callback" `
+#   GOOGLE_WEB_ORIGIN="https://app.<domain>" `
 fly deploy
 
 cd ../web

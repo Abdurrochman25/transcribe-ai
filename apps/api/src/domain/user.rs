@@ -8,7 +8,11 @@ use uuid::Uuid;
 pub struct UserRow {
     pub id: Uuid,
     pub email: String,
-    pub password_hash: String,
+    /// None untuk akun SSO-only (Google) — docs/08 §1.
+    pub password_hash: Option<String>,
+    /// Subjek Google (sub claim) bila akun terhubung SSO — unik.
+    #[sqlx(default)]
+    pub google_sub: Option<String>,
     pub name: String,
     pub avatar_url: Option<String>,
     pub role: String,

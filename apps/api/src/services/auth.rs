@@ -118,7 +118,11 @@ pub async fn login(
         .await?
         .ok_or(AppError::Unauthenticated(MSG_LOGIN_GAGAL))?;
 
-    let parsed = PasswordHash::new(&user.password_hash)
+    // Akun SSO-only (tanpa password) → pesan generik yang sama (anti enumerasi).
+    let Some(hash) = user.password_hash.as_deref() else {
+        return Err(AppError::Unauthenticated(MSG_LOGIN_GAGAL));
+    };
+    let parsed = PasswordHash::new(hash)
         .map_err(|_| AppError::Internal(anyhow::anyhow!("password hash korup")))?;
     if Argon2::default()
         .verify_password(password.as_bytes(), &parsed)
@@ -186,7 +190,7 @@ pub async fn logout(
 
 // ===== Helper =====
 
-async fn issue_session(
+pub(crate) async fn issue_session(
     db: &PgPool,
     cfg: &Config,
     user: &crate::domain::user::UserRow,
@@ -296,7 +300,7 @@ fn validate_register(input: &RegisterInput) -> Result<(), AppError> {
 /// Gate beta tertutup: saat `BETA_INVITE_CODE` di-set, register wajib membawa
 /// kode yang cocok (docs/10 fase 5). Bandingkan digest SHA-256 keduanya agar
 /// panjang/isi kode tidak bocor lewat timing.
-fn validate_invite_code(cfg: &Config, given: Option<&str>) -> Result<(), AppError> {
+pub(crate) fn validate_invite_code(cfg: &Config, given: Option<&str>) -> Result<(), AppError> {
     let Some(expected) = cfg.beta_invite_code.as_deref() else {
         return Ok(()); // beta terbuka — kode tidak diperlukan
     };
@@ -459,6 +463,13 @@ mod tests {
             refresh_token_ttl_secs: 2_592_000,
             cookie_secure: false,
             beta_invite_code: None,
+            google_client_id: None,
+            google_client_secret: None,
+            google_redirect_uri: "http://localhost:8080/api/v1/auth/google/callback".into(),
+            google_web_origin: "http://localhost:5173".into(),
+            google_auth_base: "https://accounts.google.com".into(),
+            google_token_base: "https://oauth2.googleapis.com".into(),
+            google_userinfo_url: "https://openidconnect.googleapis.com/v1/userinfo".into(),
             storage_driver: "local".into(),
             s3_endpoint: None,
             s3_bucket: None,
