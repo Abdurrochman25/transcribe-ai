@@ -7,6 +7,11 @@
 > hanya untuk progres live + segment aktif, semua angka Geist Mono (ledger),
 > primer near-black `#141414`, radius 8/6/4, pill status pucat se-hue.
 
+> **Ikon aplikasi (Des 2026):** favicon = waveform 5 bar identitas header di atas
+> chip tinta — `src/lib/assets/favicon.svg` (sumber kebenaran) + PNG/ICO fallback
+> di `static/` (regenerasi: `apps/web/scripts/make-favicon.ps1`). Monokrom, tanpa
+> hue data — biru tetap khusus progres live.
+
 ## 1. Prinsip Desain
 
 1. **Tenang dan fokus** — produk alat kerja: netral gelap/terang, satu warna aksen.
