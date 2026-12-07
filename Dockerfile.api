@@ -1,7 +1,10 @@
 # Lihat docs/09-deployment.md §2.
 # TODO(fase-1+): cargo-chef untuk layer caching build.
 
-FROM rust:1-slim AS build
+# Base build HARUS sama release Debian dengan base runtime (bookworm) —
+# tag `rust:1-slim` tak di-pin kini berbasis trixie (glibc 2.38+) sehingga
+# binary gagal jalan di bookworm: "GLIBC_2.38 not found".
+FROM rust:1-slim-bookworm AS build
 WORKDIR /app
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential pkg-config \

@@ -65,7 +65,7 @@ volumes: { pgdata: {}, apistorage: {}, miniodata: {} }
 `Dockerfile.api` (sketsa):
 
 ```dockerfile
-FROM rust:1.99-slim AS build
+FROM rust:1-slim-bookworm AS build
 WORKDIR /app
 COPY apps/api/ .
 RUN cargo build --release
@@ -81,6 +81,9 @@ ENTRYPOINT ["transcribe-api"]
 ```
 
 > Catatan build: gunakan `cargo-chef` untuk layer caching di CI (dari 8 menit → <2 menit).
+> Base build & runtime harus satu release Debian — pin keduanya (`rust:1-slim-bookworm`
+> + `debian:bookworm-slim`). Tag `rust:1-slim` tanpa pin pernah rebase ke trixie
+> (glibc 2.38+) → binary crash di runtime bookworm: `GLIBC_2.38 not found`.
 
 `Dockerfile.web`: `node:22-slim` → `pnpm build` → jalankan `node build` (adapter-node), non-root, healthcheck `wget /healthz`.
 
