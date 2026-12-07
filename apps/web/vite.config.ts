@@ -16,6 +16,11 @@ const apiOrigin: CspHostSource = (() => {
 })();
 
 export default defineConfig({
+	// SvelteKit memuat env untuk $env/* sendiri (prefix PUBLIC_), tapi
+	// import.meta.env tetap pakai envPrefix default Vite ('VITE_') —
+	// PUBLIC_API_URL di client.ts tidak pernah ter-replace tanpa ini.
+	// Vite memprioritaskan process.env (build arg Docker) di atas .env.
+	envPrefix: ['VITE_', 'PUBLIC_'],
 	plugins: [
 		tailwindcss(),
 		sveltekit({
