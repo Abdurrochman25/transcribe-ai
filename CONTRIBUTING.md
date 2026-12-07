@@ -38,7 +38,7 @@ docs: tambah ADR antrean berbasis DB
 ## Menjalankan Dev
 
 ```bash
-docker compose up -d postgres minio
+docker compose up -d postgres   # tambahkan --profile s3 bila butuh MinIO
 cp .env.example .env            # isi GROQ_API_KEY & JWT_SECRET
 # api
 cd apps/api && cargo run

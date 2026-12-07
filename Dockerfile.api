@@ -16,6 +16,9 @@ FROM debian:bookworm-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+# Root storage untuk driver `local` — compose memasang volume `apistorage` di sini.
+# Dimiliki uid 1000 (sesuai USER di bawah) agar container non-root bisa menulis.
+RUN mkdir -p /data/storage && chown -R 1000:1000 /data
 COPY --from=build /app/target/release/transcribe-api /usr/local/bin/
 ENV RUST_LOG=info
 USER 1000

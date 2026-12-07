@@ -1,5 +1,8 @@
 # Lihat docs/09-deployment.md §1.
 # Demo Fase 0: `docker compose up --build` → http://localhost:5173 (web) & :8080/health (API).
+# Default TANPA MinIO — storage pakai driver `local` (file audio di volume `apistorage`).
+# Aktifkan MinIO: `docker compose --profile s3 up -d postgres minio minio-init`
+# + isi S3_* di .env root (lihat .env.example); STORAGE_DRIVER kosong = auto-deteksi.
 
 services:
   postgres:
@@ -11,14 +14,18 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      # Publikasi hanya di loopback — Postgres jangan terekspos di IP publik VPS.
+      # (api di compose akses via hostname `postgres`; `cargo run` di host tetap jalan.)
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d transcribe"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  # Opsional — hanya dijalankan/di-pull bila profile `s3` aktif.
   minio:
+    profiles: ["s3"]
     image: minio/minio
     command: server /data --console-address ":9001"
     environment:
@@ -27,11 +34,12 @@ services:
     volumes:
       - miniodata:/data
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
 
-  # Buat bucket 'audio' sekali saja (object storage dipakai mulai Fase 2).
+  # Buat bucket 'audio' sekali saja (hanya untuk profile `s3`).
   minio-init:
+    profiles: ["s3"]
     image: minio/mc
     depends_on:
       - minio
@@ -48,17 +56,23 @@ services:
       dockerfile: Dockerfile.api
     environment:
       DATABASE_URL: postgres://app:dev@postgres:5432/transcribe
-      S3_ENDPOINT: http://minio:9000
-      S3_BUCKET: audio
-      S3_ACCESS_KEY: dev
-      S3_SECRET_KEY: devdevdev
+      # Storage default driver `local` (tanpa MinIO) — file audio di volume `apistorage`.
+      # Untuk S3/MinIO/R2: isi S3_* di .env root (STORAGE_DRIVER kosong = auto-deteksi).
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-}
+      STORAGE_LOCAL_ROOT: /data/storage
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-hanya-untuk-dev-lokal-32b!}
-      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       # SSO Google opsional — isi di shell/host .env; kosong = nonaktif.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RUST_LOG: info,transcribe_api=debug
+    volumes:
+      - apistorage:/data/storage
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,6 +83,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
+      args:
+        # URL API versi BROWSER — Vite men-bake-nya ke bundle client saat build
+        # (import.meta.env.PUBLIC_API_URL). Untuk VPS: http://<IP-PUBLIK>:8080/api/v1.
+        # Kosong (dev lokal) → fallback http://localhost:8080/api/v1.
+        PUBLIC_API_URL: ${PUBLIC_API_URL:-}
     environment:
       # Di dalam jaringan compose, SSR memanggil API lewat hostname 'api'.
       PUBLIC_API_URL: http://api:8080/api/v1
@@ -79,4 +98,5 @@ services:
 
 volumes:
   pgdata: {}
+  apistorage: {}
   miniodata: {}

@@ -78,13 +78,14 @@ npm install && npm run dev
 # sekali saja: winget install RedHat.Podman Docker.DockerCompose
 podman machine init --memory 2048 --cpus 2 --rootful   # sekali
 podman machine start                                   # tiap sesi kerja
-podman compose up -d postgres minio minio-init         # service yang dibutuhkan saja
+podman compose up -d postgres                          # MinIO opsional: --profile s3
 # api & web tetap native (iterasi cepat):
 #   apps/api  → cargo run   ·   apps/web → npm run dev
 podman machine stop                                    # hemat RAM saat selesai
 ```
-Catatan: di beberapa jaringan korporat image `minio/*` diblokir registry —
-untuk dev lokal cukup `postgres` (MinIO mulai dipakai Fase 2; solusi native `minio.exe` tersedia).
+Catatan: compose sekarang default TANPA MinIO (storage driver `local`, file di volume
+`apistorage`) — berguna juga bila image `minio/*` diblokir registry. Butuh MinIO/S3?
+`docker compose --profile s3 up -d` + set `S3_*` di `.env` (lihat .env.example).
 
 **Verifikasi kualitas (sama dengan CI):**
 ```bash

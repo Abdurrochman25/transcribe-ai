@@ -7,9 +7,13 @@ docker-compose up
 ├─ web        : SvelteKit (adapter-node)      → http://localhost:5173 (dev: vite)
 ├─ api        : Rust Axum                       → http://localhost:8080
 ├─ postgres   : PostgreSQL 16                   → localhost:5432
-├─ minio      : S3-compatible storage + console → http://localhost:9001
+├─ minio      : opsional (`--profile s3`)       → http://localhost:9001
 └─ (sisi host) ffmpeg/ffprobe ada di dalam image api
 ```
+
+Default tanpa MinIO: storage driver `local` — file audio di volume `apistorage`
+(mount `/data/storage` di container api). Aktifkan MinIO dengan profile `s3`
++ set `S3_*` di `.env` root.
 
 `docker-compose.yml` (sketsa):
 
@@ -22,6 +26,7 @@ services:
     healthcheck: { test: ["CMD-SHELL","pg_isready -U app"], interval: 5s, retries: 10 }
 
   minio:
+    profiles: ["s3"]
     image: minio/minio
     command: server /data --console-address ":9001"
     environment: { MINIO_ROOT_USER: dev, MINIO_ROOT_PASSWORD: devdevdev }
@@ -32,14 +37,17 @@ services:
     build: { context: ., dockerfile: Dockerfile.api }
     environment:
       DATABASE_URL: postgres://app:dev@postgres:5432/transcribe
-      S3_ENDPOINT: http://minio:9000
-      S3_BUCKET: audio
-      S3_ACCESS_KEY: dev
-      S3_SECRET_KEY: devdevdev
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-}
+      STORAGE_LOCAL_ROOT: /data/storage
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ALLOWED_ORIGINS: http://localhost:5173
-    depends_on: { postgres: { condition: service_healthy }, minio: { condition: service_started } }
+    volumes: [apistorage:/data/storage]
+    depends_on: { postgres: { condition: service_healthy } }
     ports: ["8080:8080"]
 
   web:
@@ -49,7 +57,7 @@ services:
     depends_on: [api]
     ports: ["5173:3000"]
 
-volumes: { pgdata: {}, miniodata: {} }
+volumes: { pgdata: {}, apistorage: {}, miniodata: {} }
 ```
 
 ## 2. Container Images (multi-stage, kecil)
@@ -94,6 +102,10 @@ Storage : Cloudflare R2 (S3-API, egress gratis — cocok untuk audio)
 | `CORS_ALLOWED_ORIGINS` | `https://app.transcribeai.example` |
 | `WORKER_CONCURRENCY` | 4–8 (sesuai rate-limit tier Groq) |
 | `RUST_LOG` | `info,tower_http=warn` |
+
+> VPS kecil tanpa S3: biarkan `STORAGE_DRIVER=local` (default) — audio tersimpan di
+> volume `apistorage` milik VPS. Konsekuensi: file tidak ikut backup database,
+> dan pindah server = salin manual `/var/lib/docker/volumes/*apistorage*`.
 
 Skala berikutnya → lihat §8 dok 02 (pisahkan `--role worker`, antrean Redis).
 
