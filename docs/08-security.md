@@ -58,5 +58,5 @@
 - [x] Refresh rotation + reuse detection teruji
 - [x] JWT_SECRET ≥ 32 byte random, di-rotate-able (validasi fail-fast + runbook insiden §5a)
 - [x] `cargo audit` + `npm audit` bersih (Rust: 0 aktif — 1 ignore terdokumentasi `.cargo/audit.toml` untuk entri stale; web: hanya 4 low, gate CI critical)
-- [x] CSP + HSTS aktif di deployment (CSP prod di `hooks.server.ts`; HSTS otomatis saat `COOKIE_SECURE=true` + rekomendasi Cloudflare)
+- [x] CSP + HSTS aktif di deployment (CSP via `kit.csp` di `vite.config.ts` — nonce/hash otomatis untuk script inline Kit; HSTS otomatis saat `COOKIE_SECURE=true` + rekomendasi Cloudflare)
 - [x] Prosedur insiden: cara revoke semua token (rotate JWT_SECRET) terdokumentasi — `docs/11-deploy-runbook.md §5`
